@@ -1,3 +1,5 @@
+"""Small AST optimizations for RobotLang."""
+
 from __future__ import annotations
 
 from .ast_nodes import (
@@ -36,7 +38,10 @@ from .ast_nodes import (
 
 
 class Optimizer:
+    """Apply lightweight, semantics-preserving tree rewrites."""
+
     def optimize(self, program: Program) -> Program:
+        # The optimizer currently performs recursive constant folding only.
         return Program([self._stmt(stmt) for stmt in program.statements])
 
     def _stmt(self, stmt):
@@ -76,6 +81,7 @@ class Optimizer:
         return stmt
 
     def _expr(self, expr):
+        # Folding happens bottom-up so child expressions simplify first.
         if isinstance(expr, (Number, Boolean, String, VarRef, Predicate)):
             return expr
         if isinstance(expr, ListLiteral):

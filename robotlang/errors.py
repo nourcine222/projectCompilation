@@ -1,7 +1,11 @@
+"""Custom error types shared across the RobotLang pipeline."""
+
 from __future__ import annotations
 
 
 def _format_snippet(line: int | None, column: int | None, text: str | None) -> str:
+    """Render a small source snippet for human-friendly diagnostics."""
+
     if line is None or column is None:
         return ""
     if not text:

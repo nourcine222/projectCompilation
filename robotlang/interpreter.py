@@ -1,3 +1,5 @@
+"""High-level orchestration for analysis, optimization, compilation, and VM execution."""
+
 from __future__ import annotations
 
 from .analyzer import Analyzer
@@ -10,6 +12,8 @@ from .world import RobotState, World
 
 
 class Interpreter:
+    """Run a RobotLang program end-to-end on a world and robot state."""
+
     def __init__(self, world: World | None = None, robot: RobotState | None = None, trace: bool = False, on_event=None):
         self.world = world or World(8, 8, obstacles={(7, 7)}, goal=(6, 6))
         self.robot = robot or RobotState(0, 0, "east")
@@ -22,6 +26,7 @@ class Interpreter:
         self.compiler = Compiler()
 
     def run(self, program: Program) -> list[str]:
+        # The pipeline is: analyze -> optimize -> compile -> execute.
         self.analyzer.analyze(program)
         optimized = self.optimizer.optimize(program)
         compiled = self.compiler.compile(optimized)

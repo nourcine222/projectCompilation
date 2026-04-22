@@ -1,3 +1,9 @@
+"""AST node definitions for RobotLang.
+
+These dataclasses form the shared structure passed between the tokenizer,
+parser, analyzer, optimizer, compiler, and runtime.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -6,6 +12,8 @@ from typing import Any, Optional
 
 @dataclass(frozen=True)
 class Position:
+    """Source location for diagnostics and error messages."""
+
     line: int
     column: int
     line_text: str = ""
@@ -13,11 +21,15 @@ class Position:
 
 @dataclass
 class Program:
+    """Top-level container for a RobotLang source file."""
+
     statements: list[Any]
 
 
 @dataclass
 class Block:
+    """A nested statement list used by control-flow and procedures."""
+
     statements: list[Any]
 
 

@@ -1,3 +1,5 @@
+"""Compile RobotLang AST nodes into bytecode."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -41,22 +43,28 @@ from .bytecode import BytecodeProgram, FunctionCode, Instruction
 
 @dataclass
 class LoopContext:
+    """Track labels and scope depth while compiling loops."""
+
     continue_label: str
     break_label: str
     target_depth: int
 
 
 class Compiler:
+    """Lower AST nodes into a simple stack-based instruction set."""
+
     def __init__(self) -> None:
         self.label_counter = 0
         self.temp_counter = 0
 
     def compile(self, program: Program) -> BytecodeProgram:
+        # Top-level code is emitted into a single instruction list.
         code = BytecodeProgram()
         self._block(program.statements, code.instructions, loop_stack=[], scoped=False, scope_depth=0)
         return code
 
     def compile_function(self, proc: ProcDef) -> FunctionCode:
+        # Procedures are compiled separately so they can be stored as closures.
         code = FunctionCode(proc.name, proc.params)
         self._block(proc.block.statements, code.instructions, loop_stack=[], in_function=True, scoped=True, scope_depth=0)
         code.instructions.append(Instruction("PUSH_CONST", (None,), proc.pos))
@@ -73,6 +81,7 @@ class Compiler:
         scope_depth: int = 0,
     ) -> int:
         if scoped:
+            # Entering a block creates a fresh runtime scope.
             out.append(Instruction("ENTER_SCOPE", (), statements[0].pos if statements else None))
             scope_depth += 1
         for stmt in statements:
@@ -83,6 +92,7 @@ class Compiler:
         return scope_depth
 
     def _stmt(self, stmt, out: list[Instruction], loop_stack: list[LoopContext], in_function: bool, scope_depth: int) -> None:
+        # Each AST statement lowers to one or more VM instructions.
         if isinstance(stmt, LetStmt):
             self._expr(stmt.expr, out)
             out.append(Instruction("DECLARE", (stmt.name,), stmt.pos))
@@ -150,6 +160,7 @@ class Compiler:
             raise ValueError(f"Unsupported statement {type(stmt).__name__}")
 
     def _repeat(self, stmt: RepeatStmt, out: list[Instruction], loop_stack: list[LoopContext], in_function: bool, scope_depth: int) -> None:
+        # Repeat loops count down from a temporary variable to zero.
         temp = self._temp()
         start = self._label("repeat_start")
         end = self._label("repeat_end")
@@ -175,6 +186,7 @@ class Compiler:
         out.append(Instruction("LABEL", (end,), stmt.pos))
 
     def _while(self, stmt: WhileStmt, out: list[Instruction], loop_stack: list[LoopContext], in_function: bool, scope_depth: int) -> None:
+        # While loops branch back to the top until the condition fails.
         start = self._label("while_start")
         end = self._label("while_end")
         out.append(Instruction("LABEL", (start,), stmt.pos))
@@ -189,6 +201,7 @@ class Compiler:
         out.append(Instruction("LABEL", (end,), stmt.pos))
 
     def _if(self, stmt: IfStmt, out: list[Instruction], loop_stack: list[LoopContext], in_function: bool, scope_depth: int) -> None:
+        # If statements compile into a conditional jump plus optional else block.
         else_label = self._label("if_else")
         end_label = self._label("if_end")
         self._expr(stmt.condition, out)
@@ -201,6 +214,7 @@ class Compiler:
         out.append(Instruction("LABEL", (end_label,), stmt.pos))
 
     def _expr(self, expr, out: list[Instruction]) -> None:
+        # Expression lowering preserves evaluation order by pushing operands first.
         if isinstance(expr, (Number, Boolean, String)):
             out.append(Instruction("PUSH_CONST", (expr.value,), expr.pos))
         elif isinstance(expr, VarRef):

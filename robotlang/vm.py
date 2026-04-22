@@ -1,3 +1,5 @@
+"""Stack-based virtual machine for RobotLang bytecode."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -11,12 +13,16 @@ from .world import RobotState, World
 
 @dataclass
 class ProcValue:
+    """A compiled procedure paired with the frame it closes over."""
+
     code: FunctionCode
     closure: "Frame"
 
 
 @dataclass
 class Frame:
+    """Lexical environment for variables and procedures."""
+
     vars: dict[str, object] = field(default_factory=dict)
     procs: dict[str, ProcValue] = field(default_factory=dict)
     parent: "Frame | None" = None
@@ -52,11 +58,15 @@ class Frame:
 
 
 class ReturnSignal(Exception):
+    """Internal control-flow signal used to leave procedure execution."""
+
     def __init__(self, value):
         self.value = value
 
 
 class VM:
+    """Execute bytecode against a world and robot state."""
+
     def __init__(
         self,
         world: World | None = None,
@@ -71,11 +81,13 @@ class VM:
         self.output: list[str] = []
 
     def run(self, program: BytecodeProgram) -> list[str]:
+        # Each run starts with a fresh global frame and empty output buffer.
         frame = Frame()
         self._exec(program.instructions, frame)
         return self.output
 
     def _exec(self, instructions: list[Instruction], frame: Frame):
+        # The interpreter is stack-based, so each opcode consumes and produces values.
         labels = {instr.args[0]: idx for idx, instr in enumerate(instructions) if instr.op == "LABEL"}
         pc = 0
         stack: list[object] = []
@@ -87,6 +99,7 @@ class VM:
                 pc += 1
                 continue
             if op == "ENTER_SCOPE":
+                # Block scopes are represented by chained frames.
                 frame = Frame(parent=frame)
                 scope_depth += 1
                 pc += 1
@@ -132,6 +145,7 @@ class VM:
                 left = stack.pop()
                 stack.append(self._binary(instr.args[0], left, right, instr.pos))
             elif op == "JUMP":
+                # Jumps transfer control without falling through to the next opcode.
                 pc = labels[instr.args[0]]
                 continue
             elif op == "JUMP_IF_FALSE":
@@ -217,6 +231,7 @@ class VM:
         return frame, scope_depth
 
     def _call(self, name: str, args: list[object], frame: Frame, pos: Position | None):
+        # Builtins are handled directly; user procedures execute in a child frame.
         if name == "read":
             return Path(str(args[0])).read_text(encoding="utf-8")
         if name == "pathfind":
@@ -233,6 +248,7 @@ class VM:
             return signal.value
 
     def _predicate(self, name: str):
+        # Predicates expose common world-state checks to source programs.
         if name == "obstacle_ahead":
             return self.world.obstacle_ahead(self.robot)
         if name == "at_goal":

@@ -1,3 +1,5 @@
+"""Recursive-descent parser for RobotLang."""
+
 from __future__ import annotations
 
 from .ast_nodes import (
@@ -39,11 +41,14 @@ from .tokenizer import Token
 
 
 class Parser:
+    """Turn a token stream into AST nodes."""
+
     def __init__(self, tokens: list[Token]):
         self.tokens = tokens
         self.current = 0
 
     def parse(self) -> Program:
+        # Top-level parsing accepts a flat sequence of statements.
         statements = []
         while not self._check("EOF"):
             if self._match("SEMI"):
@@ -53,6 +58,7 @@ class Parser:
         return Program(statements)
 
     def _statement(self):
+        # Each keyword dispatches to one concrete statement form.
         if self._match("LET"):
             name = self._consume("IDENT", "Expected variable name after let")
             self._consume("ASSIGN", "Expected '=' after variable name")
@@ -145,6 +151,7 @@ class Parser:
         raise ParseError(f"Unexpected token {tok.type}", tok.pos.line, tok.pos.column, tok.line_text)
 
     def _identifier_statement(self):
+        # Bare identifiers can become assignments, calls, or indexed stores.
         name = self._advance()
         if self._match("ASSIGN"):
             return AssignStmt(name.value, self._expression(), name.pos)
@@ -161,6 +168,7 @@ class Parser:
         raise ParseError("Expected assignment or call after identifier", name.pos.line, name.pos.column, name.line_text)
 
     def _block(self) -> Block:
+        # Blocks always consume braces and may contain optional separators.
         self._consume("LBRACE", "Expected '{' to start a block")
         statements = []
         while not self._check("RBRACE"):
@@ -185,6 +193,7 @@ class Parser:
         return args
 
     def _expression(self):
+        # Expression parsing starts at the lowest-precedence operator chain.
         return self._or()
 
     def _or(self):
@@ -236,6 +245,7 @@ class Parser:
         return self._postfix()
 
     def _postfix(self):
+        # Calls and indexing bind tighter than arithmetic and logic.
         expr = self._primary()
         while True:
             if self._match("LPAREN"):
@@ -254,6 +264,7 @@ class Parser:
         return expr
 
     def _primary(self):
+        # Literals, variables, predicates, and grouped expressions all start here.
         if self._match("NUMBER"):
             tok = self._previous()
             return Number(tok.value, tok.pos)

@@ -1,3 +1,5 @@
+"""Command-line interface for RobotLang."""
+
 from __future__ import annotations
 
 import argparse
@@ -42,11 +44,15 @@ print at_goal;
 
 
 def parse_point(text: str) -> tuple[int, int]:
+    """Parse a simple `x,y` coordinate pair."""
+
     x_str, y_str = text.split(",", 1)
     return int(x_str.strip()), int(y_str.strip())
 
 
 def parse_obstacles(items: list[str]) -> set[tuple[int, int]]:
+    """Convert repeated `x,y` flags into a set of blocked cells."""
+
     obstacles = set()
     for item in items:
         x, y = parse_point(item)
@@ -55,6 +61,8 @@ def parse_obstacles(items: list[str]) -> set[tuple[int, int]]:
 
 
 def build_parser() -> argparse.ArgumentParser:
+    """Construct the CLI arguments used by the entry point."""
+
     parser = argparse.ArgumentParser(description="RobotLang virtual robot compiler/interpreter")
     parser.add_argument("file", nargs="?", help="Source file to run")
     parser.add_argument("--trace", action="store_true", help="Print the world after each action")
@@ -71,12 +79,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def load_source(args: argparse.Namespace) -> str:
+    """Load source code from disk or fall back to the built-in demo."""
+
     if args.demo or not args.file:
         return DEMO_PROGRAM
     return Path(args.file).read_text(encoding="utf-8")
 
 
 def build_world(args: argparse.Namespace) -> tuple[World, RobotState]:
+    """Build the runtime world and robot from parsed CLI options."""
+
     start_parts = [part.strip() for part in args.start.split(",")]
     if len(start_parts) != 3:
         raise SystemExit("--start must look like x,y,direction")
@@ -87,6 +99,8 @@ def build_world(args: argparse.Namespace) -> tuple[World, RobotState]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """Program entry point used by `python -m robotlang` and the console script."""
+
     args = build_parser().parse_args(argv)
     source = load_source(args)
 

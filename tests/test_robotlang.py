@@ -1,3 +1,5 @@
+"""Smoke tests for the RobotLang pipeline."""
+
 import unittest
 
 from robotlang.interpreter import Interpreter
@@ -8,6 +10,8 @@ from robotlang.errors import SemanticError, LexError, RuntimeRobotError
 
 
 def run_source(source: str, world=None, robot=None):
+    """Compile and execute source text inside a test harness."""
+
     tokens = Lexer(source).tokenize()
     program = Parser(tokens).parse()
     interpreter = Interpreter(world=world, robot=robot, trace=False)

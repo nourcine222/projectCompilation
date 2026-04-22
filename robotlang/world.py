@@ -1,3 +1,5 @@
+"""World and robot state helpers for the RobotLang VM."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -14,11 +16,14 @@ VECTORS = {"north": (0, -1), "east": (1, 0), "south": (0, 1), "west": (-1, 0)}
 
 @dataclass
 class RobotState:
+    """Position and orientation of the simulated robot."""
+
     x: int = 0
     y: int = 0
     direction: str = "east"
 
     def turn(self, degrees: int) -> None:
+        # The robot only turns in quarter-turn increments.
         if degrees % 90 != 0:
             raise RuntimeRobotError("Turn angle must be a multiple of 90")
         steps = (degrees // 90) % 4
@@ -28,6 +33,8 @@ class RobotState:
 
 @dataclass
 class World:
+    """Grid world with obstacles, a goal, and pathfinding helpers."""
+
     width: int
     height: int
     obstacles: set[tuple[int, int]] = field(default_factory=set)
@@ -51,6 +58,7 @@ class World:
         return (not self.in_bounds(nx, ny)) or self.obstacle_at(nx, ny)
 
     def move(self, robot: RobotState, steps: int) -> None:
+        # Movement is checked one tile at a time so collisions are caught early.
         if steps < 0:
             raise RuntimeRobotError("Move distance must be non-negative")
         for _ in range(steps):
@@ -60,6 +68,7 @@ class World:
             robot.y = ny
 
     def goto(self, robot: RobotState, target_x: int, target_y: int) -> list[tuple[int, int]]:
+        # Goto uses the same pathfinder exposed through the language builtin.
         path = self.find_path((robot.x, robot.y), (target_x, target_y))
         if path is None:
             raise RuntimeRobotError(f"No path found from ({robot.x}, {robot.y}) to ({target_x}, {target_y})")
@@ -70,6 +79,7 @@ class World:
         return path
 
     def randomize(self, robot: RobotState, obstacle_count: int | None = None) -> None:
+        # A randomized mission reshuffles every major piece of the world.
         rng = random.SystemRandom()
         cells = [(x, y) for y in range(self.height) for x in range(self.width)]
         rng.shuffle(cells)
@@ -90,6 +100,7 @@ class World:
         self.goal = rng.choice(remaining) if remaining else robot_pos
 
     def find_path(self, start: tuple[int, int], goal: tuple[int, int]) -> list[tuple[int, int]] | None:
+        # Breadth-first search gives the shortest grid path when one exists.
         if start == goal:
             return [start]
         queue = deque([start])
@@ -124,6 +135,7 @@ class World:
             raise RuntimeRobotError(f"Robot hit an obstacle at ({x}, {y})")
 
     def render(self, robot: RobotState) -> str:
+        # Rendering is text-based so traces and the GUI can share the same view.
         lines = []
         for y in range(self.height):
             row = []

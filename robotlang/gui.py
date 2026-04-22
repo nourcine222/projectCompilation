@@ -1,3 +1,5 @@
+"""Tkinter-based control room for exploring RobotLang programs."""
+
 from __future__ import annotations
 
 import time
@@ -36,6 +38,8 @@ PROJECT_TEXT = (
 
 
 class RobotLangGUI:
+    """Interactive editor, simulator, and execution log for RobotLang."""
+
     def __init__(self, source: str, world: World | None = None, robot: RobotState | None = None):
         self.source = source
         if world is None:
@@ -76,6 +80,7 @@ class RobotLangGUI:
         self.root.mainloop()
 
     def _build_layout(self) -> None:
+        # The window is organized into a left simulation pane and a right control pane.
         header = tk.Frame(self.root, bg=BG)
         header.pack(fill=tk.X, padx=18, pady=(16, 8))
 
@@ -245,6 +250,7 @@ class RobotLangGUI:
         )
 
     def run_program(self, walkthrough: bool = False) -> None:
+        # The GUI mirrors the same pipeline as the CLI, but adds live feedback.
         source = self.editor.get("1.0", tk.END)
         try:
             self._clear_log()
@@ -305,6 +311,7 @@ class RobotLangGUI:
         self._log("World randomized: obstacles, goal, and robot position reshuffled.")
 
     def apply_world_settings(self, silent: bool = False) -> None:
+        # World edits are validated before replacing the live simulation state.
         try:
             width = self._parse_positive_int(self.width_var.get(), "width")
             height = self._parse_positive_int(self.height_var.get(), "height")
@@ -399,6 +406,7 @@ class RobotLangGUI:
         self.obstacles_var.set(self._format_obstacles(self.world.obstacles))
 
     def _handle_event(self, event: dict) -> None:
+        # Runtime events drive the log, the status labels, and the walkthrough pacing.
         if event["kind"] == "step":
             self.step_count += 1
             self._draw_world(event["world"])
@@ -429,6 +437,7 @@ class RobotLangGUI:
                 time.sleep(self.walkthrough_delay)
 
     def _draw_world(self, world_text: str) -> None:
+        # The textual grid is converted into colored tiles for the canvas view.
         self.canvas.delete("all")
         size = 62
         lines = world_text.splitlines()
@@ -521,6 +530,7 @@ class RobotLangGUI:
         return "; ".join(f"{x},{y}" for x, y in sorted(obstacles))
 
     def _default_world_layout(self, width: int, height: int) -> tuple[set[tuple[int, int]], tuple[int, int]]:
+        # The default layout keeps the demo compact while leaving room for movement.
         obstacles = {
             (x, y)
             for x, y in DEFAULT_OBSTACLES

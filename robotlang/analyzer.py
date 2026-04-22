@@ -1,3 +1,5 @@
+"""Semantic checks for RobotLang programs."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -45,6 +47,8 @@ BUILTIN_CALLS = {"read": 1, "pathfind": 2}
 
 @dataclass
 class Scope:
+    """Symbol table for variables and procedures."""
+
     parent: "Scope | None" = None
     vars: set[str] = field(default_factory=set)
     procs: dict[str, ProcDef] = field(default_factory=dict)
@@ -78,13 +82,17 @@ class Scope:
 
 
 class Analyzer:
+    """Validate names, scopes, and control-flow rules before execution."""
+
     def __init__(self) -> None:
         self.global_scope = Scope()
 
     def analyze(self, program: Program) -> None:
+        # Analysis walks the AST once and rejects invalid references early.
         self._block(program.statements, self.global_scope, loop_depth=0, func_depth=0)
 
     def _predeclare_procs(self, statements, scope: Scope) -> None:
+        # Procedure names are collected first so calls can be resolved forward.
         for stmt in statements:
             if isinstance(stmt, ProcDef):
                 if stmt.name in scope.procs:
@@ -97,6 +105,7 @@ class Analyzer:
             self._statement(stmt, scope, loop_depth, func_depth)
 
     def _statement(self, stmt, scope: Scope, loop_depth: int, func_depth: int) -> None:
+        # Each statement type gets a tailored semantic rule set.
         if isinstance(stmt, LetStmt):
             self._expr(stmt.expr, scope, func_depth)
             if scope.resolve_proc(stmt.name):
@@ -163,6 +172,7 @@ class Analyzer:
             raise SemanticError(f"Unsupported statement type: {type(stmt).__name__}")
 
     def _call(self, name: str, args, pos, scope: Scope, func_depth: int) -> None:
+        # Builtins and user-defined procedures share the same call syntax.
         proc = scope.resolve_proc_def(name)
         if proc is None and name not in BUILTIN_CALLS:
             raise SemanticError(f"Unknown procedure '{name}'", pos.line, pos.column, None)
@@ -184,6 +194,7 @@ class Analyzer:
             self._expr(arg, scope, func_depth)
 
     def _expr(self, expr, scope: Scope, func_depth: int) -> None:
+        # Expressions are validated recursively so nested references stay safe.
         if isinstance(expr, (Number, Boolean, String)):
             return
         if isinstance(expr, VarRef):

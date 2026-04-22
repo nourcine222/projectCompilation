@@ -1,3 +1,5 @@
+"""Tokenization for the RobotLang source language."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -8,6 +10,8 @@ from .errors import LexError
 
 @dataclass(frozen=True)
 class Token:
+    """A single lexical item produced by the lexer."""
+
     type: str
     value: object
     pos: Position
@@ -45,6 +49,8 @@ KEYWORDS = {
 
 
 class Lexer:
+    """Convert raw source text into a stream of tokens."""
+
     def __init__(self, text: str):
         self.text = text
         self.lines = text.splitlines()
@@ -53,6 +59,7 @@ class Lexer:
         self.column = 1
 
     def tokenize(self) -> list[Token]:
+        # The main loop skips trivia and emits one token at a time.
         tokens: list[Token] = []
         while not self._eof():
             ch = self._peek()
@@ -116,6 +123,7 @@ class Lexer:
         return Token("NUMBER", value, start, line_text)
 
     def _string(self) -> Token:
+        # String parsing keeps escape handling explicit so errors stay precise.
         line_text = self._current_line_text()
         start = Position(self.line, self.column, line_text)
         self._advance()  # opening quote
@@ -148,6 +156,7 @@ class Lexer:
         raise LexError("Unterminated string literal", start.line, start.column, line_text)
 
     def _symbol(self) -> Token:
+        # Multi-character operators are checked before falling back to single characters.
         line_text = self._current_line_text()
         start = Position(self.line, self.column, line_text)
         ch = self._advance()

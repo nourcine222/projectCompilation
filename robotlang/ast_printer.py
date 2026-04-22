@@ -1,13 +1,18 @@
+"""Pretty-printer for RobotLang ASTs."""
+
 from __future__ import annotations
 
 from dataclasses import is_dataclass, fields
 
 
 def dump_ast(node, indent: int = 0) -> str:
+    """Render any AST node as an indented, readable string."""
+
     return _dump(node, indent)
 
 
 def _dump(node, indent: int) -> str:
+    # Lists are handled separately so nested blocks stay easy to scan.
     pad = "  " * indent
     if isinstance(node, list):
         if not node:

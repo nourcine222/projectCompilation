@@ -7,4 +7,5 @@ from .parser import Parser
 from .tokenizer import Lexer
 from .vm import VM
 
+# Re-export the most commonly used entry points for convenience.
 __all__ = ["Interpreter", "Parser", "Lexer", "Compiler", "VM", "dump_ast"]
